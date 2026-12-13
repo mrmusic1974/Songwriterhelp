@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Låtskrivarverkstaden – skriv din egen låt</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1e2433;--muted:#667085;--accent:#6c5ce7;--accent2:#00b8a9;--warm:#ff8a5c;--pink:#ef6ea0;--line:#e6e8f0;--shadow:0 10px 30px rgba(30,36,51,.08);--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(160deg,#eef0ff 0%,#f6f7fb 45%,#e8fbf7 100%);color:var(--ink);min-height:100vh}
+header{padding:28px 20px 8px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,5vw,44px);letter-spacing:-.02em}
+.grad{background:linear-gradient(90deg,var(--accent),var(--pink),var(--warm));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--muted);margin:8px auto 0;max-width:720px;line-height:1.5}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card h2{margin:0 0 6px;font-size:20px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.5}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:600;transition:all .15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:linear-gradient(90deg,var(--accent),var(--pink));border:none;color:#fff}
+button.primary:hover{filter:brightness(1.08);color:#fff}
+.label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:16px 0 8px}
+.label:first-child{margin-top:0}
+.btnRow{display:flex;gap:8px;flex-wrap:wrap}
+.progBtn{text-align:left;border-radius:14px;line-height:1.35}
+.progBtn small{display:block;font-weight:600;opacity:.75;font-size:12px}
+.chords{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px}
+.chordCard{border:2px solid var(--line);border-radius:16px;padding:14px;text-align:center;background:#fbfbfe;cursor:pointer;transition:all .15s}
+.chordCard:hover{border-color:var(--accent)}
+.chordCard.selected{border-color:var(--accent2)}
+.chordCard.playing{background:linear-gradient(160deg,#efeaff,#ffeef5);border-color:var(--pink);transform:translateY(-3px)}
+.chordCard .fn{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.chordCard .nm{font-size:34px;font-weight:800;line-height:1.15}
+.chordCard .tones{color:var(--muted);font-size:13px;font-weight:600}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.controls label{font-weight:700;font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--accent);width:170px}
+input[type=text],textarea{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#fbfbfe;color:var(--ink)}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.secRow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-bottom:8px;background:#fbfbfe}
+.secRow .nm{font-weight:800;flex:1}
+.secRow .bars{color:var(--muted);font-weight:700;font-size:14px;min-width:64px;text-align:center}
+.secRow button{padding:4px 11px}
+.total{font-weight:800;background:#efeaff;border-radius:12px;padding:11px 14px;margin-top:10px;line-height:1.5}
+.total small{display:block;color:var(--muted);font-weight:600}
+.rhymeWords{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.rhymeWords span{background:#e8fbf7;border:1px solid #bdeee7;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px}
+.endChip{padding:6px 12px;font-size:13px}
+textarea{width:100%;min-height:170px;line-height:1.65;resize:vertical}
+.lineInfo{margin-top:10px;font-size:14px;line-height:1.7;color:var(--muted)}
+.lineInfo b{color:var(--ink)}
+.pianoWrap{overflow-x:auto;padding:6px 2px}
+.piano{position:relative;height:190px;min-width:560px}
+.wkey{position:absolute;top:0;height:190px;background:#fff;border:1px solid #cfd3e0;border-radius:0 0 8px 8px;cursor:pointer}
+.bkey{position:absolute;top:0;height:118px;background:#232838;border-radius:0 0 6px 6px;cursor:pointer;z-index:2}
+.wkey .kl,.bkey .kl{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;pointer-events:none}
+.bkey .kl{color:#fff;font-size:10px}
+.wkey.scale{background:#e9e4ff}.bkey.scale{background:#6c5ce7}
+.wkey.chordtone{background:#ffd9e8;box-shadow:inset 0 0 0 3px var(--pink)}
+.bkey.chordtone{background:var(--pink)}
+.wkey:active,.bkey:active{filter:brightness(.92)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+.checkItem{display:flex;gap:11px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line);line-height:1.5}
+.checkItem:last-child{border-bottom:none}
+.checkItem input{width:20px;height:20px;accent-color:var(--accent);margin-top:2px;flex:none}
+.checkItem.done label{color:var(--muted);text-decoration:line-through}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.links a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;background:#fbfbfe;font-weight:800}
+.links a small{display:block;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.45}
+.links a:hover{border-color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 20px 34px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>Låtskrivar<span class="grad">verkstaden</span></h1>
+  <p>Allt du behöver för <b>My song / Our song</b> på ett ställe: välj tonart och ackordföljd, bygg låtens struktur, hitta rim, prova meloditoner – och följ checklistan ända till inlämning. 🎵</p>
+</header>
+<main>
+
+<section class="card">
+  <h2>1. Tonart &amp; ackordföljd</h2>
+  <p class="sub">Välj en tonart som passar din röst och ditt instrument. Tonarterna här har många öppna gitarrgrepp. Tryck på ett ackord för att höra det och se dess toner på pianot längre ner.</p>
+  <div class="label">Tonart</div>
+  <div class="btnRow" id="keys"></div>
+  <div class="label">Ackordföljd</div>
+  <div class="btnRow" id="progs"></div>
+  <div class="chords" id="chords"></div>
+  <div class="controls">
+    <button class="primary" id="playLoop" style="font-size:16px;padding:12px 24px">▶ Spela i loop</button>
+    <label for="tempo">Tempo <span id="tempoVal">92</span> BPM</label>
+    <input type="range" id="tempo" min="60" max="140" value="92">
+    <span class="sub" style="margin:0">En takt per ackord – sjung eller spela melodi ovanpå!</span>
+  </div>
+</section>
+
+<div class="grid">
+<section class="card">
+  <h2>2. Låtstruktur</h2>
+  <p class="sub">Klicka för att lägga till delar. Flytta med pilarna och justera antalet takter med + och −.</p>
+  <div class="btnRow" id="sectionBtns"></div>
+  <div class="label">Din struktur</div>
+  <div id="structure"></div>
+  <div class="total" id="structureTotal"></div>
+  <div class="controls">
+    <button id="presetStructure">Exempel: vanlig poplåt</button>
+    <button id="clearStructure">Börja om</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3. Melodihjälp</h2>
+  <p class="sub" id="pianoInfo"></p>
+  <div class="pianoWrap"><div class="piano" id="piano"></div></div>
+  <div class="legend">
+    <span><span class="dot" style="background:#e9e4ff;border:1px solid var(--accent)"></span>Ton i tonarten</span>
+    <span><span class="dot" style="background:#ffd9e8;border:1px solid var(--pink)"></span>Ackordton (valt ackord)</span>
+    <span>Övriga toner: prova försiktigt – de kan skära sig.</span>
+  </div>
+  <p class="sub" style="margin-top:12px">Tips: börja och sluta melodifraser på ackordtoner, och använd tonartens övriga toner däremellan.</p>
+</section>
+</div>
+
+<div class="grid">
+<section class="card">
+  <h2>4. Rimhjälp</h2>
+  <p class="sub">Skriv ett ord du vill rimma på – på svenska eller engelska – så föreslår verkstaden rimord.</p>
+  <div class="controls" style="margin-top:0">
+    <input type="text" id="rhymeInput" placeholder="t.ex. natt, hjärta, light, love…" style="flex:1;min-width:200px">
+    <button class="primary" id="rhymeBtn">Hitta rim</button>
+  </div>
+  <div id="rhymeResult"></div>
+  <div class="label">Eller välj en ändelse</div>
+  <div class="btnRow" id="rhymeEnds"></div>
+</section>
+
+<section class="card">
+  <h2>5. Textverkstad</h2>
+  <p class="sub">Skriv din text här. Verkstaden räknar stavelser per rad – rader som ska sjungas på samma melodi bör ha ungefär lika många. Texten sparas i din webbläsare.</p>
+  <textarea id="lyrics" placeholder="Skriv vers och refräng här…&#10;En rad i taget."></textarea>
+  <div class="lineInfo" id="lineInfo"></div>
+</section>
+</div>
+
+<section class="card">
+  <h2>6. Checklista till inlämning</h2>
+  <p class="sub">Bocka av efter hand. Listan sparas i din webbläsare, så du kan fortsätta nästa lektion.</p>
+  <div id="checklist"></div>
+</section>
+
+<section class="card">
+  <h2>Verktyg &amp; länkar</h2>
+  <p class="sub">Mer hjälp när du behöver den.</p>
+  <div class="links">
+    <a href="https://mrmusic1974.github.io/Kvintcirkeln/" target="_blank" rel="noopener">Kvintcirkeln<small>Se vilka ackord som hör ihop i din tonart.</small></a>
+    <a href="https://mrmusic1974.github.io/Hur-tar-jag-ackordet/" target="_blank" rel="noopener">Hur tar jag ackordet?<small>Grepp på gitarr, piano och ukulele.</small></a>
+    <a href="https://www.soundtrap.com/" target="_blank" rel="noopener">Soundtrap<small>Spela in, bygg beat och exportera din låt.</small></a>
+    <a href="https://www.rimlexikon.se/" target="_blank" rel="noopener">Rimlexikon.se<small>Ännu fler svenska rim.</small></a>
+    <a href="https://www.rhymezone.com/" target="_blank" rel="noopener">RhymeZone<small>Engelska rim och synonymer.</small></a>
+  </div>
+</section>
+
+</main>
+<footer>Låtskrivarverkstaden · v1 · Internationell notation: B♭ och B</footer>
+<script id="logic">
+"use strict";
+/* ===== Musikteori ===== */
+const NOTE_PC={"C":0,"C♯":1,"D♭":1,"D":2,"D♯":3,"E♭":3,"E":4,"F":5,"F♯":6,"G♭":6,"G":7,"G♯":8,"A♭":8,"A":9,"A♯":10,"B♭":10,"B":11};
+/* Skalor med korrekt stavning. Internationell notation: B♭/B. */
+const KEYS=[
+ {id:"C", name:"C-dur", mode:"major", scale:["C","D","E","F","G","A","B"]},
+ {id:"G", name:"G-dur", mode:"major", scale:["G","A","B","C","D","E","F♯"]},
+ {id:"D", name:"D-dur", mode:"major", scale:["D","E","F♯","G","A","B","C♯"]},
+ {id:"A", name:"A-dur", mode:"major", scale:["A","B","C♯","D","E","F♯","G♯"]},
+ {id:"E", name:"E-dur", mode:"major", scale:["E","F♯","G♯","A","B","C♯","D♯"]},
+ {id:"Am",name:"A-moll",mode:"minor", scale:["A","B","C","D","E","F","G"], harmonicV:["E","G♯","B"]},
+ {id:"Em",name:"E-moll",mode:"minor", scale:["E","F♯","G","A","B","C","D"], harmonicV:["B","D♯","F♯"]},
+ {id:"Dm",name:"D-moll",mode:"minor", scale:["D","E","F","G","A","B♭","C"], harmonicV:["A","C♯","E"]}
+];
+/* Ackordföljder: steg (1-7) + funktion. I moll används dur-dominant (V) i stället för v. */
+const PROGRESSIONS={
+ major:[
+  {name:"Popföljden", fn:"I–V–vi–IV", degrees:[1,5,6,4], desc:"Tusentals hitlåtar"},
+  {name:"Känslosam start", fn:"vi–IV–I–V", degrees:[6,4,1,5], desc:"Börjar på mollackordet"},
+  {name:"50-talsföljden", fn:"I–vi–IV–V", degrees:[1,6,4,5], desc:"Doo-wop och ballader"},
+  {name:"Jazzvändningen", fn:"ii–V–I", degrees:[2,5,1], desc:"Tre ackord, stark landning"},
+  {name:"Rockföljden", fn:"I–IV–V–IV", degrees:[1,4,5,4], desc:"Enkel och drivande"},
+  {name:"Andalusisk känsla", fn:"vi–V–IV–V", degrees:[6,5,4,5], desc:"Spänning som aldrig riktigt landar"}
+ ],
+ minor:[
+  {name:"Mollpop", fn:"i–VI–III–VII", degrees:[1,6,3,7], desc:"Mollversionen av popföljden"},
+  {name:"Dramatisk", fn:"i–iv–V–i", degrees:[1,4,"V",1], desc:"Durdominanten drar hem"},
+  {name:"Nedåtgående", fn:"i–VII–VI–V", degrees:[1,7,6,"V"], desc:"Andalusisk kadens"},
+  {name:"Mjuk moll", fn:"i–iv–VI–V", degrees:[1,4,6,"V"], desc:"Balladkänsla"},
+  {name:"Jazz i moll", fn:"ii°–V–i", degrees:[2,"V",1], desc:"Tre ackord, stark landning"}
+ ]
+};
+const ROMAN_MAJOR=["I","ii","iii","IV","V","vi","vii°"];
+const ROMAN_MINOR=["i","ii°","III","iv","v","VI","VII"];
+function triadTones(key,degree){
+  if(degree==="V"&&key.mode==="minor") return key.harmonicV.slice();
+  const d=degree-1;
+  return [key.scale[d],key.scale[(d+2)%7],key.scale[(d+4)%7]];
+}
+function chordName(tones){
+  const pcs=tones.map(t=>NOTE_PC[t]);
+  const third=(pcs[1]-pcs[0]+12)%12, fifth=(pcs[2]-pcs[0]+12)%12;
+  let suffix="";
+  if(third===3&&fifth===7) suffix="m";
+  else if(third===3&&fifth===6) suffix="dim";
+  else if(third===4&&fifth===8) suffix="aug";
+  return tones[0]+suffix;
+}
+function chordFor(key,degree){
+  const tones=triadTones(key,degree);
+  const roman=degree==="V"?"V":(key.mode==="major"?ROMAN_MAJOR[degree-1]:ROMAN_MINOR[degree-1]);
+  return {name:chordName(tones),tones,roman,pcs:tones.map(t=>NOTE_PC[t])};
+}
+function progressionChords(key,prog){return prog.degrees.map(d=>chordFor(key,d));}
+
+/* ===== Rim ===== */
+/* Kuraterade rimgrupper: ändelse + ord som rimmar med varandra. */
+const RHYMES=[
+ {lang:"sv",end:"-att",words:["natt","skatt","katt","matt","glatt","platt","satt"]},
+ {lang:"sv",end:"-ag",words:["dag","lag","slag","drag","svag","jag","behag"]},
+ {lang:"sv",end:"-är",words:["här","där","när","kär","svär","bär","affär"]},
+ {lang:"sv",end:"-öm",words:["dröm","ström","glöm","töm","söm"]},
+ {lang:"sv",end:"-on",words:["ton","zon","tron","miljon","person"]},
+ {lang:"sv",end:"-järta",words:["hjärta","smärta"]},
+ {lang:"sv",end:"-inna",words:["vinna","finna","minna","hinna","brinna","rinna"]},
+ {lang:"sv",end:"-unga",words:["sjunga","tunga","unga","lunga","gunga"]},
+ {lang:"sv",end:"-iv",words:["liv","driv","giv","skriv","motiv","arkiv"]},
+ {lang:"sv",end:"-ord",words:["ord","jord","bord","nord","gjord","spord"]},
+ {lang:"sv",end:"-ång",words:["sång","gång","lång","tvång","fången","gången"]},
+ {lang:"sv",end:"-us",words:["ljus","hus","rus","mus","bus","grus"]},
+ {lang:"sv",end:"-äll",words:["kväll","ställ","fjäll","fäll","snäll"]},
+ {lang:"sv",end:"-ind",words:["vind","kind","blind","lind","grind"]},
+ {lang:"sv",end:"-öga",words:["öga","höga","tröga"]},
+ {lang:"sv",end:"-amma",words:["mamma","flamma","samma","damma","stamma"]},
+ {lang:"sv",end:"-opp",words:["hopp","topp","kropp","stopp","lopp"]},
+ {lang:"sv",end:"-år",words:["år","går","står","får","sår","hår","spår"]},
+ {lang:"sv",end:"-en",words:["igen","vän","sen","ren","sten","men"]},
+ {lang:"sv",end:"-ut",words:["ut","slut","skjut","lut","akut"]},
+ {lang:"sv",end:"-ila",words:["vila","fila","mila","kila","bila"]},
+ {lang:"sv",end:"-ova",words:["lova","sova","rova","prova"]},
+ {lang:"sv",end:"-aka",words:["vaka","smaka","raka","baka","skaka"]},
+ {lang:"sv",end:"-all",words:["kall","fall","hall","tall","skall","vall"]},
+ {lang:"en",end:"-ight",words:["light","night","bright","flight","right","sight","tight"]},
+ {lang:"en",end:"-ove",words:["love","above","dove","glove","shove"]},
+ {lang:"en",end:"-eart",words:["heart","start","part","apart","art","smart"]},
+ {lang:"en",end:"-ire",words:["fire","desire","higher","wire","tire","liar"]},
+ {lang:"en",end:"-ain",words:["rain","pain","again","train","main","plain"]},
+ {lang:"en",end:"-old",words:["cold","gold","hold","old","told","bold"]},
+ {lang:"en",end:"-eam",words:["dream","stream","team","gleam","seem","theme"]},
+ {lang:"en",end:"-ay",words:["day","way","stay","away","say","play","today"]},
+ {lang:"en",end:"-one",words:["alone","stone","phone","known","own","zone"]},
+ {lang:"en",end:"-ore",words:["more","door","floor","before","shore","core"]},
+ {lang:"en",end:"-ee",words:["free","me","sea","be","see","tree"]},
+ {lang:"en",end:"-ound",words:["sound","ground","around","found","round"]},
+ {lang:"en",end:"-ong",words:["song","long","strong","wrong","along","belong"]},
+ {lang:"en",end:"-ear",words:["here","near","dear","fear","tear","clear"]},
+ {lang:"en",end:"-ue",words:["blue","true","you","through","new","two"]},
+ {lang:"en",end:"-ace",words:["place","face","space","grace","race","chase"]},
+ {lang:"en",end:"-ime",words:["time","rhyme","climb","prime","dime"]},
+ {lang:"en",end:"-all",words:["fall","call","all","wall","small","tall"]},
+ {lang:"en",end:"-eeling",words:["feeling","healing","ceiling","dealing"]},
+ {lang:"en",end:"-ower",words:["power","flower","hour","tower","shower"]},
+ {lang:"en",end:"-ever",words:["never","forever","ever","together"]},
+ {lang:"en",end:"-ide",words:["side","ride","hide","wide","guide","pride"]},
+ {lang:"en",end:"-ake",words:["wake","take","make","break","shake","mistake"]},
+ {lang:"en",end:"-ing",words:["sing","king","thing","wing","ring","bring"]}
+];
+function normWord(w){return w.toLowerCase().trim().replace(/[^a-zåäöé]/gi,"");}
+function rhymeSearch(query){
+  const q=normWord(query); if(!q) return [];
+  const hits=[];
+  for(const g of RHYMES){
+    const exact=g.words.some(w=>normWord(w)===q);
+    const endMatch=q.length>=2&&g.words.some(w=>{const n=normWord(w);return n.length>2&&q.endsWith(n.slice(-Math.min(3,n.length)));});
+    const suffix=g.end.replace("-","");
+    const endLabel=q.endsWith(suffix)&&suffix.length>=2;
+    if(exact||endLabel||endMatch){
+      hits.push({lang:g.lang,end:g.end,words:g.words.filter(w=>normWord(w)!==q)});
+    }
+  }
+  return hits;
+}
+
+/* ===== Stavelser ===== */
+function countSyllablesInWord(word){
+  const w=normWord(word); if(!w) return 0;
+  const vowels="aeiouyåäöé";
+  let count=0,inVowel=false;
+  for(const ch of w){
+    const v=vowels.includes(ch);
+    if(v&&!inVowel) count++;
+    inVowel=v;
+  }
+  /* Engelskt stumt e: love, fire (men inte svenska ord med å/ä/ö eller -le som table) */
+  if(count>1&&w.endsWith("e")&&!/[åäö]/.test(w)&&!w.endsWith("le")&&!/[^aeiouy]e$/.test(w)===false){
+    if(/[bcdfghjklmnpqrstvwxz]e$/.test(w)) count--;
+  }
+  return Math.max(1,count);
+}
+function countSyllables(line){
+  return line.split(/\s+/).filter(Boolean).reduce((s,w)=>s+countSyllablesInWord(w),0);
+}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let curKey=KEYS[1]; /* G-dur */
+let curProg=PROGRESSIONS.major[0];
+let selectedChord=0;
+let tempo=92;
+
+/* ===== Ljud: enkel pianoliknande syntes ===== */
+let actx=null,master=null;
+function audio(){
+  if(!actx){
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    master=actx.createGain(); master.gain.value=.8;
+    const delay=actx.createDelay(1); delay.delayTime.value=.28;
+    const fb=actx.createGain(); fb.gain.value=.25;
+    const wet=actx.createGain(); wet.gain.value=.18;
+    master.connect(actx.destination);
+    master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(actx.destination);
+  }
+  if(actx.state==="suspended") actx.resume();
+  return actx;
+}
+function playTone(midi,when,dur,vol){
+  const ctx=audio(),t=when||ctx.currentTime;
+  const freq=440*Math.pow(2,(midi-69)/12);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol||.22,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(dur||1.6));
+  const o1=ctx.createOscillator(); o1.type="triangle"; o1.frequency.value=freq;
+  const o2=ctx.createOscillator(); o2.type="sine"; o2.frequency.value=freq*2;
+  const g2=ctx.createGain(); g2.gain.value=.35;
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  o1.start(t); o2.start(t); o1.stop(t+(dur||1.6)+.1); o2.stop(t+(dur||1.6)+.1);
+}
+function chordMidis(chord,base){
+  let root=base+chord.pcs[0];
+  return chord.pcs.map(pc=>{let m=base+pc; while(m<root) m+=12; return m;});
+}
+function playChord(chord){
+  const ctx=audio(),t=ctx.currentTime;
+  playTone(48+chord.pcs[0],t,1.8,.20); /* bas */
+  chordMidis(chord,60).forEach((m,i)=>playTone(m,t+i*.03,1.8,.16));
+}
+
+/* ===== Tonart & ackordföljd ===== */
+function renderKeys(){
+  $("keys").innerHTML=KEYS.map(k=>`<button data-key="${k.id}" class="${k===curKey?"active":""}">${k.name}</button>`).join("");
+  $("keys").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    curKey=KEYS.find(k=>k.id===b.dataset.key);
+    curProg=PROGRESSIONS[curKey.mode][0]; selectedChord=0; stopLoop(); renderAll();
+  });
+}
+function renderProgs(){
+  $("progs").innerHTML=PROGRESSIONS[curKey.mode].map((p,i)=>
+    `<button class="progBtn ${p===curProg?"active":""}" data-i="${i}">${p.name} · ${p.fn}<small>${p.desc}</small></button>`).join("");
+  $("progs").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    curProg=PROGRESSIONS[curKey.mode][+b.dataset.i]; selectedChord=0; stopLoop(); renderAll();
+  });
+}
+function renderChords(playingIdx){
+  const chords=progressionChords(curKey,curProg);
+  $("chords").innerHTML=chords.map((c,i)=>
+    `<div class="chordCard ${i===selectedChord?"selected":""} ${i===playingIdx?"playing":""}" data-i="${i}" title="Klicka för att höra ackordet">
+       <div class="fn">${c.roman}</div><div class="nm">${c.name}</div>
+       <div class="tones">${c.tones.join(" – ")}</div></div>`).join("");
+  $("chords").querySelectorAll(".chordCard").forEach(el=>el.onclick=()=>{
+    selectedChord=+el.dataset.i;
+    playChord(progressionChords(curKey,curProg)[selectedChord]);
+    renderChords(-1); renderPiano();
+  });
+}
+/* Loop */
+let loopTimer=null,loopStep=0;
+function stopLoop(){
+  if(loopTimer){clearInterval(loopTimer);loopTimer=null;}
+  $("playLoop").textContent="▶ Spela i loop"; renderChords(-1);
+}
+$("playLoop").onclick=()=>{
+  if(loopTimer){stopLoop();return;}
+  audio();
+  const chords=progressionChords(curKey,curProg);
+  loopStep=0;
+  const tick=()=>{
+    const i=loopStep%chords.length;
+    selectedChord=i; playChord(chords[i]); renderChords(i); renderPiano();
+    loopStep++;
+  };
+  tick();
+  loopTimer=setInterval(tick,4*60/tempo*1000);
+  $("playLoop").textContent="⏸ Stoppa";
+};
+$("tempo").oninput=e=>{
+  tempo=+e.target.value; $("tempoVal").textContent=tempo;
+  renderStructure();
+  if(loopTimer){stopLoop();$("playLoop").click();}
+};
+
+/* ===== Pianot (melodihjälp) ===== */
+const PC_NAMES_SHARP=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+function nameForPc(pc){
+  const inScale=curKey.scale.find(n=>NOTE_PC[n]===pc);
+  if(inScale) return inScale;
+  const chord=progressionChords(curKey,curProg)[selectedChord];
+  const inChord=chord.tones.find(n=>NOTE_PC[n]===pc);
+  if(inChord) return inChord;
+  return pc===10?"B♭":PC_NAMES_SHARP[pc];
+}
+function renderPiano(){
+  const rootPc=NOTE_PC[curKey.scale[0]];
+  const startMidi=60+rootPc-(rootPc>6?12:0);
+  const scalePcs=new Set(curKey.scale.map(n=>NOTE_PC[n]));
+  const chord=progressionChords(curKey,curProg)[selectedChord];
+  const chordPcs=new Set(chord.pcs);
+  $("pianoInfo").innerHTML=`En oktav från <b>${curKey.scale[0]}</b>. Tonerna i <b>${curKey.name}</b> är lila. Ackordtonerna i valt ackord <b>${chord.name}</b> (${chord.tones.join("–")}) är rosa. Klicka på tangenterna och prova en melodi!`;
+  const piano=$("piano"); piano.innerHTML="";
+  const whites=[]; let whiteCount=0;
+  for(let s=0;s<=12;s++){
+    const midi=startMidi+s, pc=midi%12;
+    const isBlack=[1,3,6,8,10].includes(pc);
+    if(!isBlack) whiteCount++;
+    whites.push({midi,pc,isBlack,whiteIdx:whiteCount-1});
+  }
+  const wWidth=100/whiteCount;
+  whites.forEach(k=>{
+    const el=document.createElement("div");
+    el.className=(k.isBlack?"bkey":"wkey")+(chordPcs.has(k.pc)?" chordtone":scalePcs.has(k.pc)?" scale":"");
+    if(k.isBlack){el.style.left=`calc(${(k.whiteIdx+1)*wWidth}% - ${wWidth*.32}%)`;el.style.width=`${wWidth*.64}%`;}
+    else{el.style.left=`${k.whiteIdx*wWidth}%`;el.style.width=`${wWidth}%`;}
+    el.innerHTML=`<span class="kl">${nameForPc(k.pc)}</span>`;
+    el.onclick=()=>playTone(k.midi,0,1.4,.24);
+    piano.appendChild(el);
+  });
+}
+
+/* ===== Låtstruktur ===== */
+const SECTIONS=[
+ {name:"Intro",bars:4},{name:"Vers",bars:8},{name:"Pre-chorus",bars:4},
+ {name:"Refräng",bars:8},{name:"Brygga",bars:4},{name:"Outro",bars:4}
+];
+let structure=JSON.parse(localStorage.getItem("lv-structure")||"null")||
+  [{name:"Intro",bars:4},{name:"Vers",bars:8},{name:"Pre-chorus",bars:4},{name:"Refräng",bars:8},{name:"Vers",bars:8},{name:"Refräng",bars:8},{name:"Brygga",bars:4},{name:"Refräng",bars:8},{name:"Outro",bars:4}];
+function saveStructure(){localStorage.setItem("lv-structure",JSON.stringify(structure));}
+function renderStructure(){
+  $("sectionBtns").innerHTML=SECTIONS.map((s,i)=>`<button data-i="${i}">+ ${s.name}</button>`).join("");
+  $("sectionBtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    structure.push({...SECTIONS[+b.dataset.i]}); saveStructure(); renderStructure();
+  });
+  $("structure").innerHTML=structure.length?structure.map((s,i)=>
+    `<div class="secRow"><span class="nm">${i+1}. ${s.name}</span>
+     <button data-act="minus" data-i="${i}" aria-label="Färre takter">−</button>
+     <span class="bars">${s.bars} takter</span>
+     <button data-act="plus" data-i="${i}" aria-label="Fler takter">+</button>
+     <button data-act="up" data-i="${i}" aria-label="Flytta upp">↑</button>
+     <button data-act="down" data-i="${i}" aria-label="Flytta ner">↓</button>
+     <button data-act="del" data-i="${i}" aria-label="Ta bort">✕</button></div>`).join("")
+    :`<p class="sub">Inga delar ännu – lägg till med knapparna ovan.</p>`;
+  $("structure").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,act=b.dataset.act;
+    if(act==="plus") structure[i].bars=Math.min(32,structure[i].bars+2);
+    if(act==="minus") structure[i].bars=Math.max(2,structure[i].bars-2);
+    if(act==="del") structure.splice(i,1);
+    if(act==="up"&&i>0) [structure[i-1],structure[i]]=[structure[i],structure[i-1]];
+    if(act==="down"&&i<structure.length-1) [structure[i+1],structure[i]]=[structure[i],structure[i+1]];
+    saveStructure(); renderStructure();
+  });
+  const total=structure.reduce((s,x)=>s+x.bars,0);
+  const secs=total*4*60/tempo;
+  const mm=Math.floor(secs/60),ss=Math.round(secs%60);
+  $("structureTotal").innerHTML=`Totalt: ${total} takter ≈ ${mm}:${String(ss).padStart(2,"0")} minuter<small>Vid ${tempo} BPM och 4/4-takt. En vanlig poplåt är ungefär 2:30–3:30.</small>`;
+}
+$("presetStructure").onclick=()=>{
+  structure=[{name:"Intro",bars:4},{name:"Vers",bars:8},{name:"Pre-chorus",bars:4},{name:"Refräng",bars:8},{name:"Vers",bars:8},{name:"Refräng",bars:8},{name:"Brygga",bars:4},{name:"Refräng",bars:8},{name:"Outro",bars:4}];
+  saveStructure(); renderStructure();
+};
+$("clearStructure").onclick=()=>{structure=[];saveStructure();renderStructure();};
+
+/* ===== Rim ===== */
+function showRhymes(hits,query){
+  if(!hits.length){
+    $("rhymeResult").innerHTML=`<p class="sub" style="margin-top:12px">Hittade inga rim på ”${query}” i verkstadens lista. Prova <a href="https://www.rimlexikon.se/" target="_blank" rel="noopener">rimlexikon.se</a> (svenska) eller <a href="https://www.rhymezone.com/" target="_blank" rel="noopener">rhymezone.com</a> (engelska).</p>`;
+    return;
+  }
+  $("rhymeResult").innerHTML=hits.map(h=>
+    `<div class="label" style="margin-top:14px">${h.lang==="sv"?"Svenska":"Engelska"} rim ${h.end}</div>
+     <div class="rhymeWords">${h.words.map(w=>`<span>${w}</span>`).join("")}</div>`).join("");
+}
+$("rhymeBtn").onclick=()=>showRhymes(rhymeSearch($("rhymeInput").value),$("rhymeInput").value.trim());
+$("rhymeInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("rhymeBtn").click();});
+$("rhymeEnds").innerHTML=RHYMES.map((g,i)=>`<button class="endChip" data-i="${i}">${g.lang==="sv"?"🇸🇪":"🇬🇧"} ${g.end}</button>`).join("");
+$("rhymeEnds").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const g=RHYMES[+b.dataset.i];
+  showRhymes([{lang:g.lang,end:g.end,words:g.words}],g.end);
+});
+
+/* ===== Textverkstad ===== */
+const lyricsEl=$("lyrics");
+lyricsEl.value=localStorage.getItem("lv-lyrics")||"";
+function renderLyrics(){
+  localStorage.setItem("lv-lyrics",lyricsEl.value);
+  const lines=lyricsEl.value.split("\n");
+  const shown=lines.map((l,i)=>l.trim()?`Rad ${i+1}: <b>${countSyllables(l)}</b> stavelser`:"").filter(Boolean);
+  $("lineInfo").innerHTML=shown.length?shown.join(" · "):"Stavelser per rad visas här när du skriver.";
+}
+lyricsEl.addEventListener("input",renderLyrics);
+
+/* ===== Checklista ===== */
+const CHECKS=[
+ "Välj tonart som passar din röst – prova att sjunga med loopen ovan.",
+ "Välj ackordföljd och öva den på gitarr, piano eller ukulele.",
+ "Bestäm låtstruktur: vers, refräng och eventuellt brygga.",
+ "Skriv text – använd rimhjälpen och kolla stavelserna per rad.",
+ "Hitta på en melodi med melodihjälpen. Spela in en röstmemo så du inte glömmer den!",
+ "Skapa projekt i Soundtrap: lägg beat, ackord och bas.",
+ "Spela in sång och instrument. Lyssna med hörlurar och justera volymerna.",
+ "Exportera låten som mp3 från Soundtrap (eller kopiera delningslänken).",
+ "Lämna in i Classroom: bifoga mp3-filen eller länken till uppgiften My song / Our song.",
+ "Klart före deadline 15 januari – bra jobbat! 🎉"
+];
+let checkState=JSON.parse(localStorage.getItem("lv-checks")||"[]");
+function renderChecks(){
+  $("checklist").innerHTML=CHECKS.map((c,i)=>
+    `<div class="checkItem ${checkState[i]?"done":""}">
+       <input type="checkbox" id="chk${i}" ${checkState[i]?"checked":""}>
+       <label for="chk${i}">${c}</label></div>`).join("");
+  $("checklist").querySelectorAll("input").forEach((el,i)=>el.onchange=()=>{
+    checkState[i]=el.checked;
+    localStorage.setItem("lv-checks",JSON.stringify(checkState));
+    renderChecks();
+  });
+}
+
+function renderAll(){renderKeys();renderProgs();renderChords(-1);renderPiano();}
+renderAll(); renderStructure(); renderLyrics(); renderChecks();
+</script>
+</body>
+</html>
